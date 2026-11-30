@@ -113,10 +113,10 @@ VSProjectImporter >> importVisualStudioProject: aFile [
 		name: aFile basenameWithoutExtension.
 	projects add: vsProject.
 	xml // #ClCompile do: [ :compileElement | 
-		(compileElement includesAttribute: #Include)
+		(compileElement includesAttribute: 'Include')
 			ifTrue: [ 
 				| rawStringPath targetFile targetFamixFile fileCompile |
-				rawStringPath := compileElement attributeAt: #Include.
+				rawStringPath := compileElement attributeAt: 'Include'.
 				targetFile := aFile resolveString: (rawStringPath copyReplaceAll: '\' with: FileSystem disk delimiter asString).
 				targetFamixFile := self ensureFamixFileFromFile: targetFile.
 				fileCompile := VSProjectFileCompile new 
@@ -124,10 +124,10 @@ VSProjectImporter >> importVisualStudioProject: aFile [
 					file: targetFamixFile.
 				compilations add: fileCompile ] ].
 	xml // #ClInclude do: [ :includeElement | 
-		(includeElement includesAttribute: #Include)
+		(includeElement includesAttribute: 'Include')
 			ifTrue: [ 
 				| rawStringPath targetFile targetFamixFile fileInclude |
-				rawStringPath := includeElement attributeAt: #Include.
+				rawStringPath := includeElement attributeAt: 'Include'.
 				targetFile := aFile resolveString: (rawStringPath copyReplaceAll: '\' with: FileSystem disk delimiter asString).
 				targetFamixFile := self ensureFamixFileFromFile: targetFile.
 				fileInclude := VSProjectFileInclude new 
