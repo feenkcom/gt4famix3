@@ -129,18 +129,16 @@ GtAngularImporter >> importComponentFromNode: aNode withMapping: mapping inFile:
 { #category : #importing }
 GtAngularImporter >> importComponentsInModule: module inFile: file [
 	(module propertyNamed: #ast)
-		expressionsMatching: '``?something`.component(``?arg1`, ``?arg2`)'
-		do:
-			[ :each :mapping | 
+		expressionsMatching: '\?something\?.component(\?arg1\?, \?arg2\?)'
+		do: [ :each :mapping | 
 			self
 				importComponentFromNode: each
 				withMapping: mapping
 				inFile: file
 				inModule: module ].
 	(module propertyNamed: #ast)
-		expressionsMatching: '``?something`.directive(``?arg1`, ``?arg2`)'
-		do:
-			[ :each :mapping | 
+		expressionsMatching: '\?something\?.directive(\?arg1\?, \?arg2\?)'
+		do: [ :each :mapping | 
 			self
 				importComponentFromNode: each
 				withMapping: mapping
@@ -151,26 +149,21 @@ GtAngularImporter >> importComponentsInModule: module inFile: file [
 { #category : #importing }
 GtAngularImporter >> importConfigurationsOfModule: module inFile: aFileReference [
 	(module propertyNamed: #ast)
-		expressionsMatching: '``?something`.config(``?arg`)'
-		do:
-			[ :config :m | 
+		expressionsMatching: '\?something\?.config(\?arg\?)'
+		do: [ :config :m | 
 			config
-				expressionsMatching: '$routeProvider.when(``?arg1`, ``?arg2`)'
-				do:
-					[ :each :mapping | 
+				expressionsMatching: '$routeProvider.when(\?arg1\?, \?arg2\?)'
+				do: [ :each :mapping | 
 					self
 						importRouteProviderFromNode: each
 						withMapping: mapping
 						inFile: aFileReference
 						inModule: module ].
 			config arguments last class = JSFunctionNode
-				ifTrue:
-					[ config arguments last statements
-						do:
-							[ :each | 
+				ifTrue: [ config arguments last statements
+						do: [ :each | 
 							each class = JSVariableStatementNode
-								ifTrue:
-									[ self
+								ifTrue: [ self
 										importRouteProviderFromVariableDefinitionNode: config
 										withStatements: each
 										inFile: aFileReference
@@ -210,23 +203,18 @@ GtAngularImporter >> importInjectableWithOneArgFromNode: rootNode in: module def
 GtAngularImporter >> importInjectableWithTwoArgsFor: anAngularInjectionFunctionName fromNode: rootNode in: module definedInNode: moduleNode [
 	| factoryPattern mappings injectionVariable injectable |
 	factoryPattern := JSParser
-		parse: '``?something`.' , anAngularInjectionFunctionName , '(``?arg1`, ``?arg2`)'
-		startingAt: JSParser startingStateForExpression.
+			parse: '\?something\?.' , anAngularInjectionFunctionName , '(\?arg1\?, \?arg2\?)'
+			startingAt: JSParser startingStateForExpression.
 	rootNode
-		allNodesDo:
-			[ :node | 
+		allNodesDo: [ :node | 
 			mappings := Dictionary new.
 			factoryPattern match: node inContext: mappings.
 			mappings notEmpty
-				ifTrue:
-					[ mappings associations
-						do:
-							[ :each | 
+				ifTrue: [ mappings associations
+						do: [ :each | 
 							each key name = 'arg1'
-								ifTrue:
-									[ each value class = JSStringLiteralNode
-										ifTrue:
-											[ injectionVariable := each value value value pharoFromJSString.
+								ifTrue: [ each value class = JSStringLiteralNode
+										ifTrue: [ injectionVariable := each value value value pharoFromJSString.
 											injectable := self ensureInjectableNamed: injectionVariable.
 											injectable
 												parentModule: module;
@@ -313,18 +301,18 @@ GtAngularImporter >> populateModel [
 GtAngularImporter >> processJSAst: rootNode [
 	super processJSAst: rootNode.
 	^ rootNode
-		expressionsMatching: 'angular.module(``?arg1`, ``?arg2`)'
-		do:
-			[ :node :mapping | 
+		expressionsMatching: 'angular.module(\?arg1\?, \?arg2\?)'
+		do: [ :node :mapping | 
 			| module submodules parentModule moduleNode |
 			parentModule := (mapping at: 'arg1') value value value pharoFromJSString.
-			submodules := (mapping at: 'arg2') value expressions collect: [ :expr | expr value value pharoFromJSString ].
+			submodules := (mapping at: 'arg2') value expressions
+					collect: [ :expr | expr value value pharoFromJSString ].
 			moduleNode := (node parentOfType: JSExpressionStatementNode) ifNil: [ node ].
 			module := (self ensureModuleNamed: parentModule)
-				addDependencies: (submodules collect: [ :sub | self ensureModuleNamed: sub ]);
-				addDefiningFile: rootNode filename;
-				sourceAnchor: (self sourceAnchorFor: moduleNode);
-				isStub: false.
+					addDependencies: (submodules collect: [ :sub | self ensureModuleNamed: sub ]);
+					addDefiningFile: rootNode filename;
+					sourceAnchor: (self sourceAnchorFor: moduleNode);
+					isStub: false.
 			self storeAST: moduleNode into: module.
 			self importComponentsInModule: module inFile: rootNode filename.
 			self importConfigurationsOfModule: module inFile: rootNode filename.

@@ -54,24 +54,27 @@ GtDojoImporter >> acceptNode: aSmaCCParseNode [
 GtDojoImporter >> addDojoClassPatternFor: aVariableDeclarationNode [
 	<gtIgnoreConstraint: #GtRBAcceptVisitorCalledFromNonVisitingMethods>
 	| patternAsts patternStrings declareName |
-	patternStrings := #('<1s>([``?supers{beList}`], { ``?props{beList}` })' '<1s>(``?super`, { ``?props{beList}` })' '<1s>(``?name`, [``?supers{beList}`], { ``?props{beList}` })' '<1s>(`?name`, ``?super`, { ``?props{beList}` })').
+	patternStrings := #('<1s>([\?supers{beList}\?], { \?props{beList}\? })' '<1s>(\?super\?, { \?props{beList}\? })' '<1s>(\?name\?, [\?supers{beList}\?], { \?props{beList}\? })' '<1s>(\?name\?, \?super\?, { \?props{beList}\? })').
 	declareName := aVariableDeclarationNode variable source.
 	patternAsts := patternStrings
-		inject: OrderedCollection new
-		into: [ :sum :each | 
-			sum
-				addAll: (JSParser parseAndCacheAll: (each expandMacrosWith: declareName) startingAt: JSParser startingStateForExpression);
-				yourself ].
+			inject: OrderedCollection new
+			into: [ :sum :each | 
+				sum
+					addAll: (JSParser
+							parseAndCacheAll: (each expandMacrosWith: declareName)
+							startingAt: JSParser startingStateForExpression);
+					yourself ].
 	patterns
-		add:
-			(GtAstPatternRunner
+		add: (GtAstPatternRunner
 				forPatterns: patternAsts
 				do: [ :node :mapping | 
 					self
 						createDojoClass: node arguments last
-						withSupers: (mapping at: 'supers' ifAbsent: [ #() ]) , ((mapping at: 'super' ifAbsent: [  ]) ifNil: [ #() ] ifNotNil: [ :spr | Array with: spr ])
-						named:
-							(currentModule isNil
+						withSupers: (mapping at: 'supers' ifAbsent: [ #() ])
+								, ((mapping at: 'super' ifAbsent: [  ])
+										ifNil: [ #() ]
+										ifNotNil: [ :spr | Array with: spr ])
+						named: (currentModule isNil
 								ifTrue: [ 'anonymous' ]
 								ifFalse: [ currentModule name ]).
 					node acceptVisitor: self ])
@@ -182,9 +185,11 @@ GtDojoImporter >> initializeModulePatterns [
 	<gtIgnoreConstraint: #GtRBAcceptVisitorCalledFromNonVisitingMethods>
 	| patternAsts runner |
 	patternAsts := JSParser
-		parseAndCacheAll: 'define([``?prereqs{beList}`], function (``?args{beList}`) { ``?statements{beList}` })'
-		startingAt: JSParser startingStateForExpression.
-	runner := GtAstPatternRunner forPatterns: patternAsts do: [ :node | self createDojoModule: node around: [ node acceptVisitor: self ] ].
+			parseAndCacheAll: 'define([\?prereqs{beList}\?], function (\?args{beList}\?) { \?statements{beList}\? })'
+			startingAt: JSParser startingStateForExpression.
+	runner := GtAstPatternRunner
+			forPatterns: patternAsts
+			do: [ :node | self createDojoModule: node around: [ node acceptVisitor: self ] ].
 	patterns add: runner
 ]
 
